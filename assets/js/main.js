@@ -1,4 +1,4 @@
-/* manfolio · DOM layer: scroll conductor, chapter state, reveals, nav, ID badge.
+/* smk-1995 · DOM layer: scroll conductor, chapter state, reveals, nav, ID badge.
    Scroll conductor approach from MengTo/Skills (build-threejs-scroll-worlds/references/scroll-conductor.js),
    MIT License, Copyright (c) 2026 Meng To — https://github.com/MengTo/skills/blob/main/LICENSE */
 

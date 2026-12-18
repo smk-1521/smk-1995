@@ -1,4 +1,4 @@
-/* manfolio · the world: a live terrain of points. Each chapter lights its own part of the network:
+/* smk-1995 · the world: a live terrain of points. Each chapter lights its own part of the network:
    origin (about), Aura Checkin hub with ~30 daily check-ins (featured), three projects, a skills cluster. */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';

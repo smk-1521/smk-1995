@@ -1,8 +1,8 @@
-# manfolio
+# smk-1995
 
 Personal portfolio of **Mani Kumar Srinivasan**, Full Stack Developer (Laravel · Flutter · React.js · Node.js), Chennai.
 
-**Live:** [manfolio.vercel.app](https://manfolio.vercel.app)
+**Live:** [smk-1995.vercel.app](https://smk-1995.vercel.app)
 
 A single static page (`index.html`), deployed on Vercel from this repository's `main` branch.
 
