@@ -30,12 +30,13 @@ document.getElementById('copyMail')?.addEventListener('click', async (e) => {
 const rail = [...document.querySelectorAll('[data-rail]')], navs = [...document.querySelectorAll('[data-nav]')];
 const navFor = [null, 1, 2, 2, 4, 5];
 function setChapter(i) {
+  document.documentElement.classList.toggle('mapped', i === 3 && innerWidth - cardEdge() > 285);
   rail.forEach((a) => a.setAttribute('aria-current', +a.dataset.rail === i ? 'true' : 'false'));
   navs.forEach((a) => a.setAttribute('aria-current', +a.dataset.nav === navFor[i] ? 'true' : 'false'));
 }
 
 /* scroll conductor: native scroll is the source of truth */
-let anchors = [];
+let anchors = [], holds = [], onMeasure = null;
 function measure() {
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   anchors = sections.map((el, i) => {
@@ -44,10 +45,16 @@ function measure() {
     return clamp(el.offsetTop + el.offsetHeight * 0.5 - innerHeight * 0.5, 0, max);
   });
   for (let i = 1; i < anchors.length; i++) anchors[i] = Math.max(anchors[i], anchors[i - 1] + 1);
+  // a long chapter holds its view while you read it, instead of drifting towards the next one
+  holds = sections.map((el, i) => ('hold' in el.dataset ? Math.max(0, Math.min((el.offsetHeight - innerHeight * 1.2) / 2, anchors[i] - anchors[i - 1] - 80, anchors[i + 1] - anchors[i] - 80)) : 0));
+  onMeasure?.();
 }
 function progressAt(y) {
   if (y <= anchors[0]) return 0;
-  for (let i = 0; i < anchors.length - 1; i++) if (y <= anchors[i + 1]) return i + clamp((y - anchors[i]) / Math.max(1, anchors[i + 1] - anchors[i]), 0, 1);
+  for (let i = 0; i < anchors.length - 1; i++) if (y <= anchors[i + 1]) {
+    const from = anchors[i] + holds[i], to = anchors[i + 1] - holds[i + 1];
+    return i + clamp((y - from) / Math.max(1, to - from), 0, 1);
+  }
   return anchors.length - 1;
 }
 let exact = 0, smooth = 0, active = -1, last = 0;
@@ -61,6 +68,61 @@ if ('ResizeObserver' in window) new ResizeObserver(() => { measure(); read(); })
 document.fonts?.ready.then(() => { measure(); read(); });
 if (fine) addEventListener('pointermove', (e) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
 
+/* project map: the background follows the project being read, and its nodes open a preview */
+const more = document.getElementById('more-work'), nodesEl = document.getElementById('nodes'), peek = document.getElementById('peek');
+const cards = [...more.querySelectorAll('[data-project]')];
+const cardEdge = () => more.querySelector('.panel').getBoundingClientRect().right;
+let shown = null, hovered = null, opened = null, closing = 0;
+function follow() {
+  // the card across the middle of the screen; three cards side by side have no single answer
+  const mid = innerHeight * 0.5;
+  const hit = cards.filter((c) => { const r = c.getBoundingClientRect(); return r.top < mid && r.bottom > mid; });
+  const next = opened || hovered || (hit.length === 1 ? hit[0].dataset.project : null);
+  if (next !== shown) { shown = next; world?.setActive(shown); }
+}
+function closePeek() {
+  clearTimeout(closing); if (!opened) return;
+  nodesEl.querySelector(`[data-node="${opened}"]`).setAttribute('aria-expanded', 'false');
+  opened = null; peek.hidden = true; follow();
+}
+function openPeek(btn) {
+  clearTimeout(closing);
+  const id = btn.dataset.node, room = innerWidth - cardEdge(), W = 248;
+  if (id === opened) return;
+  closePeek();
+  if (room < W + 40) return;   // too narrow for a preview; a click still goes to the card
+  const card = cards.find((c) => c.dataset.project === id), src = card.dataset.shot;
+  peek.innerHTML = '';
+  if (src) { const im = new Image(520, 1127); im.src = src; im.alt = card.dataset.alt; peek.append(im); }
+  const h = document.createElement('b'), t = document.createElement('p'), a = document.createElement('a');
+  h.textContent = card.querySelector('h3').textContent; t.textContent = card.dataset.line;
+  a.href = '#' + card.id; a.textContent = 'View project'; a.addEventListener('click', () => { hovered = null; closePeek(); });
+  peek.append(h, t, a); peek.hidden = false;
+  const r = btn.getBoundingClientRect(), H = peek.offsetHeight;
+  // four places around the tag; take the one that hides the fewest other nodes
+  const L = cardEdge() + 16, R = Math.max(cardEdge() + 16, innerWidth - W - 104), T = 96, B = innerHeight - H - 16, cx = r.left + r.width / 2 - W / 2, cy = r.top + r.height / 2 - H / 2;
+  const others = [...nodesEl.querySelectorAll('button.on')].map((b) => [b.getBoundingClientRect(), b === btn ? 4 : 1]);
+  const hides = ([x, y]) => others.reduce((n, [o, weight]) => n + (o.left < x + W + 6 && o.right > x - 6 && o.top < y + H + 6 && o.bottom > y - 6 ? weight : 0), 0);
+  const [x, y] = [[r.left - W - 12, cy], [r.right + 12, cy], [cx, r.top - H - 10], [cx, r.bottom + 10], [L, B], [R, B]]
+    .map(([x, y]) => [clamp(x, L, R), clamp(y, T, Math.max(T, B))]).sort((a, b) => hides(a) - hides(b))[0];
+  peek.style.left = x + 'px'; peek.style.top = y + 'px';
+  opened = id; btn.setAttribute('aria-expanded', 'true'); follow();
+}
+const closeSoon = () => { clearTimeout(closing); closing = setTimeout(closePeek, 260); };
+nodesEl.querySelectorAll('button').forEach((b) => {
+  b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && openPeek(b));
+  b.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && closeSoon());
+  b.addEventListener('click', () => { openPeek(b); if (!opened) cards.find((c) => c.dataset.project === b.dataset.node).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
+});
+peek.addEventListener('pointerenter', () => clearTimeout(closing)); peek.addEventListener('pointerleave', closeSoon);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && opened) { const b = nodesEl.querySelector(`[data-node="${opened}"]`); closePeek(); b.focus(); } });
+addEventListener('pointerdown', (e) => { if (opened && !peek.contains(e.target) && !nodesEl.contains(e.target)) closePeek(); });
+if (fine) cards.forEach((c) => { c.addEventListener('pointerenter', () => { hovered = c.dataset.project; follow(); }); c.addEventListener('pointerleave', () => { hovered = null; follow(); }); });
+let openedAt = 0;
+addEventListener('scroll', () => { if (opened && Math.abs(scrollY - openedAt) > 60) closePeek(); if (!opened) openedAt = scrollY; follow(); }, { passive: true });
+onMeasure = () => { closePeek(); world?.setEdge(cardEdge()); follow(); };
+follow();
+
 /* world */
 let world = null;
 const loader = document.getElementById('loader');
@@ -69,7 +131,8 @@ setTimeout(hideLoader, 3500);
 const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
 if (gl) {
   import('./world.js').then(async (m) => {
-    world = await m.createWorld(document.getElementById('gl'), { reduce, fine, labels: document.getElementById('labels') });
+    world = await m.createWorld(document.getElementById('gl'), { reduce, fine, labels: document.getElementById('labels'), projects: document.getElementById('nodes') });
+    world.setEdge(cardEdge()); world.setActive(shown);
     requestAnimationFrame(hideLoader);
   }).catch((err) => { console.error(err); document.documentElement.classList.add('no-webgl'); hideLoader(); });
 } else { document.documentElement.classList.add('no-webgl'); hideLoader(); }

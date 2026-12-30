@@ -1,5 +1,5 @@
 /* smk-1995 · the world: a live terrain of points. Each chapter lights its own part of the network:
-   origin (about), Aura Checkin hub with ~30 daily check-ins (featured), three projects, a skills cluster. */
+   origin (about), Aura Checkin hub with ~30 daily check-ins (featured), four projects, a skills cluster. */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -20,26 +20,28 @@ const CH = [
   { pos: [5, 5.5, 33],    tgt: [-2, 0, 4],    fov: 42, focus: null },
   { pos: [-14.5, 3.4, 19], tgt: [-10, 0.6, 7],  fov: 42, focus: [-6, 9] },
   { pos: [14.5, 3.4, 6.5], tgt: [10, 0.4, -5],  fov: 42, focus: [6, -4] },
-  { pos: [-17, 5.2, -3],   tgt: [-11, 0, -17],  fov: 44, focus: [-2, -17] },
+  { pos: [-17, 5.2, -3],   tgt: [-11, 0, -17],  fov: 44, focus: [-1, -17] },
   { pos: [22.5, 4.4, -17], tgt: [19, 0, -29],   fov: 44, focus: [12, -29] },
   { pos: [2, 21, 27],      tgt: [0, 0, -14],    fov: 46, focus: null },
 ];
 
-/* nodes: [x, z, group, size, label] — group 1 about, 2 featured, 3 projects, 4 skills */
+/* nodes: [x, z, group, size, label, id] — group 1 about, 2 featured, 3 projects, 4 skills */
 const NODES = [
   [-6, 9, 1, 1.25, 'Chennai · where it started'],
   [6, -4, 2, 1.4, 'Aura Checkin · on Google Play'],
   [9.5, -7.5, 2, 0.95, 'Aura Admin'],
-  [-9, -15, 3, 1.05, 'Employee Directory'],
-  [-2, -20, 3, 1.05, 'Coinscope'],
-  [5, -17, 3, 0.9, 'HRMS & Payroll · planning'],
+  // placed so they stand to the right of the project cards from the chapter 3 camera
+  [-1.5, -14, 3, 1.05, 'Employee Directory', 'employee'],
+  [1, -18.25, 3, 1.05, 'Coinscope', 'coinscope'],
+  [4.5, -22.75, 3, 0.9, 'HRMS & Payroll · planning', 'hrms'],
   [10, -28, 4, 0.9, 'Laravel'], [14, -31, 4, 0.9, 'Flutter'], [11, -33.5, 4, 0.8, 'React'],
   [16.5, -27, 4, 0.8, 'Node.js'], [7.5, -31, 4, 0.75, 'MySQL'], [13.5, -25, 4, 0.8, 'Filament'],
+  [-5.5, -12.75, 3, 1.15, 'HuntMate', 'huntmate'],
 ];
-const PATH = [0, 1, 3, 4, 5, 6];                        // the career line pulses travel along
-const EDGES = [[0, 1, 0], [1, 2, 2], [1, 3, 0], [3, 4, 0], [4, 5, 0], [5, 6, 0], [6, 7, 4], [6, 10, 4], [6, 11, 4], [7, 8, 4], [7, 9, 4], [8, 10, 4], [9, 11, 4]];
+const PATH = [0, 1, 12, 3, 4, 5, 6];                        // the career line pulses travel along
+const EDGES = [[0, 1, 0], [1, 2, 2], [1, 12, 0], [12, 3, 0], [3, 4, 0], [4, 5, 0], [5, 6, 0], [6, 7, 4], [6, 10, 4], [6, 11, 4], [7, 8, 4], [7, 9, 4], [8, 10, 4], [9, 11, 4]];
 
-export async function createWorld(canvas, { reduce = false, fine = true, labels } = {}) {
+export async function createWorld(canvas, { reduce = false, fine = true, labels, projects } = {}) {
   const mobile = !fine || Math.min(innerWidth, innerHeight) < 600;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const dpr = () => Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.75);
@@ -49,7 +51,7 @@ export async function createWorld(canvas, { reduce = false, fine = true, labels 
   const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
 
   /* satellites: ~30 small nodes around the Aura Checkin hub (one per daily check-in) */
-  const nodes = NODES.map(([x, z, g, s, label]) => ({ x, z, g, s, label }));
+  const nodes = NODES.map(([x, z, g, s, label, id]) => ({ x, z, g, s, label, id, hot: 0 }));
   let seed = 30;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const hub = 1;
@@ -121,6 +123,7 @@ export async function createWorld(canvas, { reduce = false, fine = true, labels 
 
   /* labels */
   const tags = nodes.map((n) => {
+    if (n.id) return projects?.querySelector(`[data-node="${n.id}"]`) ?? null;
     if (!n.label || !labels) return null;
     const s = document.createElement('span'); s.textContent = n.label; labels.appendChild(s); return s;
   });
@@ -139,14 +142,31 @@ export async function createWorld(canvas, { reduce = false, fine = true, labels 
   }
   addEventListener('resize', resize, { passive: true });
 
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), par = { x: 0, y: 0 };
+  const v2 = new THREE.Vector2(), A = new THREE.Vector3(), B = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), par = { x: 0, y: 0 };
   const shot = (c, out, key) => {
     out.set(...c[key]);
     if (key === 'pos' && portrait()) { const t = new THREE.Vector3(...c.tgt); out.sub(t).multiplyScalar(1.45).add(t); out.y += 2; }
     return out;
   };
-  let time = 0;
+  let time = 0, active = null, hot = 0;
+  const hotAt = new THREE.Vector2(); let edge = 0;
   const groupI = (g, p) => (p > 4.4 ? lerp(Math.max(0.22, 1 - Math.abs(p - g)), 0.85, clamp((p - 4.4) / 0.6, 0, 1)) : Math.max(0.22, 1 - Math.abs(p - g)));
+
+  /* a project tag is a real button, so it shows only where nothing covers it: right of the cards.
+     `spots` comes lowest first; each tag keeps clear of the one below it as the terrain moves. */
+  function place(spots, near) {
+    let below = Infinity;
+    spots.sort((a, b) => b.y - a.y).forEach((s) => { s.y = Math.min(s.y, below - 44); below = s.y; });
+    spots.forEach((s) => placeOne(s.tag, s.n, s.x, s.y, near && s.ahead && innerWidth - edge > 285));
+  }
+  function placeOne(tag, n, x, y, near) {
+    const w = (tag.w ||= tag.offsetWidth);
+    const limit = innerWidth - 104;   // the chapter dots start here
+    const flip = x + 14 + w > limit && x - 14 - w > edge + 12, left = flip ? x - 14 - w : Math.min(x + 14, limit - w);
+    const on = near && x > edge + 12 && left > edge + 12 && y > 110 && y < innerHeight - 40;
+    tag.classList.toggle('on', on); tag.classList.toggle('active', n.id === active); tag.classList.toggle('dim', !!active && n.id !== active);
+    if (on) tag.style.transform = `translate(${left}px, ${y - 17}px)`;
+  }
 
   function render(progress, exact, pointer, dt) {
     if (!reduce) time += dt;
@@ -168,6 +188,11 @@ export async function createWorld(canvas, { reduce = false, fine = true, labels 
     if (fa && fb) uniforms.uFocus.value.set(lerp(fa[0], fb[0], t), lerp(fa[1], fb[1], t));
     else if (fa || fb) uniforms.uFocus.value.set(...(fa || fb));
     uniforms.uFocusI.value = (fa ? 1 - t : 0) + (fb ? t : 0);
+    // the light pool moves to the project being read, and the other projects step back
+    const act = nodes.find((n) => n.id && n.id === active), k4 = reduce ? 1 : 1 - Math.exp(-5 * dt);
+    if (act) { if (hot < 0.02) hotAt.set(act.x, act.z); else hotAt.lerp(v2.set(act.x, act.z), k4); }
+    hot += ((act ? 1 : 0) - hot) * k4;
+    uniforms.uFocus.value.lerp(hotAt, hot * Math.max(0, 1 - Math.abs(p - 3)));
     uniforms.uTime.value = time;
     uniforms.uPx.value = renderer.getPixelRatio() * (innerHeight / 900);
 
@@ -175,7 +200,8 @@ export async function createWorld(canvas, { reduce = false, fine = true, labels 
     nodes.forEach((n, k) => {
       const y = H(n.x, n.z, time) + (n.sat ? 0.35 : 0.7);
       nPos.set([n.x, y, n.z], k * 3); n.y = y;
-      nI[k] = groupI(n.g, p) * (n.sat ? 0.8 : 1);
+      if (n.id) n.hot += ((n.id === active ? 1 : 0) - n.hot) * k4;
+      nI[k] = groupI(n.g, p) * (n.sat ? 0.8 : 1) * (n.id ? lerp(1, 0.45, hot) + n.hot * 1.05 : 1);
     });
     ng.attributes.position.needsUpdate = true; ng.attributes.aI.needsUpdate = true;
 
@@ -200,16 +226,19 @@ export async function createWorld(canvas, { reduce = false, fine = true, labels 
 
     // labels: show for the cluster in focus (exact chapter), placed beside the node
     const ex = Math.round(clamp(exact, 0, CH.length - 1));
+    const spots = [];
     nodes.forEach((n, k) => {
       const tag = tags[k]; if (!tag) return;
       v.set(n.x, n.y, n.z).project(camera);
+      if (n.id) return void spots.push({ tag, n, x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, ahead: v.z < 1 });
       const on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && n.g === ex;
       tag.style.opacity = on ? 1 : 0;
       if (on) tag.style.transform = `translate(${((v.x + 1) / 2) * innerWidth + 14}px, ${((1 - v.y) / 2) * innerHeight - 12}px)`;
     });
+    place(spots, ex === 3);
   }
 
   render(0, 0, { x: 0, y: 0 }, 0);
   if (renderer.compileAsync) { try { await renderer.compileAsync(scene, camera); } catch {} }
-  return { render, resize };
+  return { render, resize, setActive: (id) => { active = id; }, setEdge: (px) => { edge = px; } };
 }

@@ -195,6 +195,30 @@ h1,h2,h3{font-weight:700}
 .phone .r small{color:var(--faint);font-size:11px}
 .phone .ok{font:400 10px/1 var(--mono);color:#7fe0b0}
 .phone .go{margin-top:auto;text-align:center;padding:13px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700}
+.card[data-project]{scroll-margin-top:110px}
+/* only the dots of the chapter rail take clicks, so their hidden names never cover the project map */
+.rail{gap:0}
+.rail a{position:relative;padding:6px}
+.rail a span{position:absolute;right:28px;pointer-events:none;white-space:nowrap}
+.mapped .rail a[aria-current=true]:not(:hover) span{opacity:0}
+
+/* project map in the background */
+.nodes{position:fixed;inset:0;z-index:3;pointer-events:none}
+.nodes button{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:8px;border:1px solid rgba(157,180,255,.35);background:rgba(5,5,6,.82);color:var(--ink);font:500 13px/1 var(--sans);white-space:nowrap;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .4s var(--ease),visibility .4s,border-color .3s,background .3s}
+.nodes button::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.nodes button.on{opacity:1;visibility:visible;pointer-events:auto}
+.nodes button.on.dim{opacity:.6}
+.nodes button.on.active{border-color:var(--accent);background:#12151f}
+.nodes button.on:hover,.nodes button.on:focus-visible{opacity:1;border-color:var(--accent)}
+.peek{position:fixed;z-index:4;width:248px;padding:10px 10px 14px;border-radius:16px;border:1px solid rgba(157,180,255,.45);background:#0b0c10;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.peek[hidden]{display:none}
+.peek img{display:block;width:100%;height:min(320px,40vh);object-fit:cover;object-position:top;border-radius:9px;margin-bottom:12px}
+.peek b{display:block;padding:0 4px;font:600 18px/1.2 var(--tight)}
+.peek p{padding:4px 4px 10px;font-size:14px;line-height:1.45;color:var(--dim)}
+.peek a{margin:0 4px;font:600 14px/1 var(--sans);border-bottom:1px solid var(--accent);padding-bottom:4px}
+.peek a:hover{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.peek{animation:peek .22s var(--ease)}@keyframes peek{from{opacity:0;transform:translateY(6px)}}}
+
 /* huntmate */
 .shot{justify-self:center;width:min(250px,100%);border-radius:32px;border:1px solid rgba(243,242,239,.2);background:#030304;padding:7px;box-shadow:0 30px 80px rgba(0,0,0,.6);line-height:0}
 .shot img{width:100%;height:auto;border-radius:25px}
@@ -407,11 +431,11 @@ footer{overflow:hidden}
 </section>
 
 <!-- 04 · PROJECTS -->
-<section class="chapter" id="more-work" data-chapter="3" aria-labelledby="h-more">
+<section class="chapter" id="more-work" data-chapter="3" data-hold aria-labelledby="h-more">
   <div class="panel wide">
     <p class="kicker rv"><i></i><span class="n">04</span> Builds &amp; what's next</p>
     <h2 class="h2 rv" id="h-more" style="--d:100">Specified, tested, <span class="a">shipped.</span></h2>
-    <article class="card rv" id="huntmate" style="--d:200" aria-labelledby="p6">
+    <article class="card rv" id="huntmate" data-project="huntmate" data-shot="assets/huntmate.webp" data-alt="HuntMate's Today screen" data-line="Shows who to follow up with today, and its AI helps write the message." style="--d:200" aria-labelledby="p6">
       <div class="feature">
         <div>
           <div class="chead"><span class="k">03 · AI app · Android + web</span><span>2026 · Live</span></div>
@@ -438,7 +462,7 @@ footer{overflow:hidden}
       <p class="made">Created with Claude as my coding partner. I set the requirements, tested it on my phone and released it.</p>
     </article>
     <div class="grid3">
-      <article class="card rv" style="--d:250" aria-labelledby="p4">
+      <article class="card rv" id="employee-directory" data-project="employee" data-shot="assets/employee.webp" data-alt="Employee Directory's staff list" data-line="Marks active staff with more than 5 years of service in green." style="--d:250" aria-labelledby="p4">
         <div class="chead"><span class="k">04 · Laravel API + Flutter</span><span>2026 · Live demo</span></div>
         <h3 id="p4">Employee Directory</h3>
         <p>Highlights active staff with more than 5 years of service. I defined the edge precisely: exactly 5 years does not count, 5 years and 1 day does. The server decides, so the rule lives in one place.</p>
@@ -446,7 +470,7 @@ footer{overflow:hidden}
         <ul class="chips" aria-label="Stack"><li>Laravel</li><li>SQLite</li><li>Flutter</li><li>Docker</li><li>GitHub Actions</li></ul>
         <div class="links"><a href="https://github.com/smk-1521/employee-directory" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/smk-1521/employee-directory/releases/tag/v1.0.0" target="_blank" rel="noopener">Android APK ↗</a></div>
       </article>
-      <article class="card rv" style="--d:380" aria-labelledby="p5">
+      <article class="card rv" id="coinscope" data-project="coinscope" data-shot="assets/coinscope.webp" data-alt="Coinscope's Bitcoin page with a price chart" data-line="Live coin prices and charts, kept working by a caching backend." style="--d:380" aria-labelledby="p5">
         <div class="chead"><span class="k">05 · Flutter + Node.js</span><span>2026 · Live demo</span></div>
         <h3 id="p5">Coinscope</h3>
         <p>A crypto research app with a live market list, coin details and a watchlist. A Node.js/Express backend caches responses, merges identical requests and falls back to the last good data, so CoinGecko's rate limits never reach the user.</p>
@@ -454,7 +478,7 @@ footer{overflow:hidden}
         <ul class="chips" aria-label="Stack"><li>Flutter</li><li>Node.js</li><li>Express.js</li><li>Render</li><li>GitHub Actions</li></ul>
         <div class="links"><a href="https://github.com/smk-1521/coinscope" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/smk-1521/coinscope/releases/tag/v1.0.0" target="_blank" rel="noopener">APK ↗</a><a href="https://coinscope-api-l5g1.onrender.com" target="_blank" rel="noopener">Live API ↗</a></div>
       </article>
-      <article class="card rv" style="--d:510" aria-labelledby="p3">
+      <article class="card rv" id="hrms" data-project="hrms" data-line="In planning: attendance, leave and pay in one system." style="--d:510" aria-labelledby="p3">
         <div class="chead"><span class="k">06 · HRMS · attendance to payroll</span><span>2026 · Planning</span></div>
         <h3 id="p3">HRMS &amp; Payroll</h3>
         <p>Planning the extension of the attendance system into a full HRMS: one data model for attendance, leave and pay, so payroll comes straight from verified check-ins instead of spreadsheets.</p>
@@ -465,6 +489,15 @@ footer{overflow:hidden}
     </div>
   </div>
 </section>
+
+<!-- project map: main.js shows these beside the glowing nodes -->
+<div class="nodes" id="nodes" role="group" aria-label="Project previews">
+  <button type="button" data-node="huntmate" aria-expanded="false" aria-controls="peek">HuntMate</button>
+  <button type="button" data-node="employee" aria-expanded="false" aria-controls="peek">Employee Directory</button>
+  <button type="button" data-node="coinscope" aria-expanded="false" aria-controls="peek">Coinscope</button>
+  <button type="button" data-node="hrms" aria-expanded="false" aria-controls="peek">HRMS &amp; Payroll</button>
+</div>
+<div class="peek" id="peek" hidden></div>
 
 <!-- 05 · SKILLS -->
 <section class="chapter right" id="craft" data-chapter="4" aria-labelledby="h-craft">
