@@ -195,7 +195,7 @@ requestAnimationFrame(tick);
     const r = Math.max(0.8, gap * 0.28);
     for (const p of pts) {
       const dx = p.x - p.hx, dy = p.y - p.hy, m = Math.min(1, Math.sqrt(dx * dx + dy * dy) / 22);
-      ctx.fillStyle = m > 0.04 ? `rgba(${Math.round(238 - 6 * m)},${Math.round(240 - 77 * m)},${Math.round(243 - 166 * m)},0.95)` : 'rgba(238,240,243,.88)';
+      ctx.fillStyle = m > 0.04 ? `rgba(${Math.round(238 - 81 * m)},${Math.round(240 - 60 * m)},${Math.round(243 + 12 * m)},0.95)` : 'rgba(238,240,243,.88)';
       ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
     }
   }
